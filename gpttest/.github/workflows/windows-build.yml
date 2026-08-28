@@ -1,0 +1,46 @@
+name: Windows desktop build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate the Windows runner
+        run: flutter create . --platforms=windows
+
+      - name: Resolve packages
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Build native Windows application
+        run: flutter build windows --release
+
+      - name: Upload Windows release
+        uses: actions/upload-artifact@v4
+        with:
+          name: streamforge-windows-x64
+          path: build/windows/x64/runner/Release
+          if-no-files-found: error
+          retention-days: 14
